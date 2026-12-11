@@ -1,43 +1,89 @@
-# GLPI UserState Plugin
+# UserState — Plugin para GLPI
 
-Plugin para **GLPI 12** enfocado en la sincronización y automatización del estado de los activos de inventario según su asignación o usuario vinculado.
+Plugin para **GLPI (11.0 – 12.x)** que sincroniza automáticamente el estado (`states_id`) de los activos del inventario en función de la asignación o liberación del usuario principal (`users_id`).
 
-## Descripción
+---
 
-Permite mantener coherentes los estados de los equipos en GLPI al crear, actualizar o liberar asignaciones, reduciendo cambios manuales propensos a error.
+## Características principales
 
-## Compatibilidad
+* **Sincronización automática en alta y edición:** Evalúa los cambios mediante los hooks `pre_item_add` y `pre_item_update`.
+* **Activos soportados:**
+  * Computadoras (`Computer`)
+  * Monitores (`Monitor`)
+  * Impresoras (`Printer`)
+* **Protección de estados críticos:** Respeta activos marcados como **Dañado** o **Extraviado** sin sobrescribir su estado al cambiar el usuario.
+* **Registro de actividad:** Escribe trazas de auditoría y depuración en `files/_log/userstate.log`.
 
-- **GLPI:** 12.x
-- **PHP:** 8.2 o superior
-- **Motor de base de datos:** MariaDB / MySQL
+---
 
-## Alcance inicial
+## Reglas de transición de estados
 
-- **Activos objetivo:** `Computer`, `Monitor`, `Printer` (ampliable a otros tipos de inventario).
-- **Estados de referencia:** `En uso`, `Usado y Disponible`, `Disponible` / `Disponibles`.
+Los IDs de estado utilizados en `hook.php` corresponden a los registros configurados en la tabla `glpi_states`:
 
-## Estructura del plugin
+| ID | Estado en `glpi_states` | Comportamiento |
+| :- | :--- | :--- |
+| `1` | Nuevo | Estado inicial permitido sin usuario asignado |
+| `2` | Nuevo – Rentado | Estado inicial permitido sin usuario asignado |
+| `3` | Nuevo y Disponible | Asignado al liberar usuario desde estado `1` o `2` |
+| `4` | Usado | Estado permitido sin usuario asignado |
+| `5` | Usado y Disponible | Asignado al liberar usuario desde `En uso` (`8`) u otros estados |
+| `6` | Dañado | **Estado protegido** (no se modifica automáticamente) |
+| `7` | Disponibles | Estado permitido sin usuario asignado |
+| `8` | En uso | Asignado automáticamente cuando `users_id > 0` |
+| `9` | Extraviado | **Estado protegido** (no se modifica automáticamente) |
+
+### Resumen de lógica aplicada
+
+1. **Si el estado actual es `Dañado` (`6`) o `Extraviado` (`9`):** No se realiza ningún cambio automático.
+2. **Si se asigna un usuario (`users_id > 0`):** El activo pasa automáticamente a **En uso** (`8`).
+3. **Si se retira el usuario asignado (`users_id = 0` cuando antes tenía usuario):**
+   * Si provenía de **Nuevo** (`1`) o **Nuevo – Rentado** (`2`), pasa a **Nuevo y Disponible** (`3`).
+   * En cualquier otro caso (incluyendo **En uso** `8`), pasa a **Usado y Disponible** (`5`).
+4. **Si se crea o edita sin usuario (`users_id = 0`):** Se conserva el estado seleccionado manualmente en el formulario.
+
+---
+
+## Requisitos
+
+* **GLPI:** `11.0` a `13.0` (probado en `12.0.3`)
+* **PHP:** `8.2` o superior
+
+---
+
+## Instalación y configuración
+
+1. Copia o clona este repositorio dentro del directorio `plugins/userstate` de tu instalación de GLPI:
+   ```bash
+   git clone https://github.com/mellamomoi/glpi-userstate.git plugins/userstate
+   ```
+2. Verifica en `plugins/userstate/hook.php` que las constantes `PLUGIN_USERSTATE_STATE_*` coincidan con los IDs de tu tabla `glpi_states`.
+3. En GLPI, asegúrate de que los estados tengan marcada en **Sí** la visibilidad para **Computadoras**, **Monitores** e **Impresoras** (**Configuración > Menús desplegables > Estados de los elementos**).
+4. Ve a **Configuración > Complementos**, instala **UserState** y actívalo.
+
+---
+
+## Estructura del proyecto
 
 ```text
 userstate/
-├── .gitignore
-├── README.md
-├── setup.php
-└── hook.php
+├── setup.php      # Registro del plugin, metadatos, versión y hooks de GLPI
+├── hook.php       # Lógica de sincronización de estados e instalación/desinstalación
+├── README.md      # Documentación del plugin
+└── .gitignore     # Exclusiones de archivos locales y temporales
 ```
-## Instalación y pruebas
 
-1. Coloca la carpeta `userstate` dentro del directorio `plugins/` de tu instancia de GLPI 12.
+---
 
-2. Accede a GLPI como administrador y ve a **Configuración \> Plugins**.
+## Logs y diagnóstico
 
-3. Instala y activa el plugin **UserState**.
+Cada evaluación del plugin registra una entrada en `files/_log/userstate.log` con el formato:
 
-## Estado del desarrollo
+```text
+<ItemType> #<id> | user: <old_user_id> -> <new_user_id> | state: <old_state_id> -> <new_state_id>
+```
 
-En construcción inicial (definición de estructura, metadatos y hooks de ciclo de vida).
+---
 
-## Contribuciones y licenciamiento
+## Licencia
 
-Proyecto en desarrollo abierto. Revisa las Issues para reportar fallos o proponer mejoras.
+Distribuido bajo licencia **GPLv3+**.
