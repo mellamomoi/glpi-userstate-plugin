@@ -1,0 +1,31 @@
+# Archivos temporales y respaldos de Vim y editores
+*.swp
+*.swo
+*.swn
+*~
+.netrwhist
+.vscode/
+.idea/
+
+# Archivos del sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Bases de datos, volcados SQL, respaldos y paquetes comprimidos
+*.sql
+*.sql.gz
+*.bak
+*.dump
+*.zip
+*.tar.gz
+*.tgz
+
+# Credenciales, variables de entorno, logs y caché local
+.env
+.env.*
+*.log
+*.tmp
+*.cache
+vendor/
+node_modules/
