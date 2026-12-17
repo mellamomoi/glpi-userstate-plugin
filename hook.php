@@ -39,7 +39,9 @@ function plugin_userstate_get_supported_types(): array
         'Peripheral',
         'Rack',
         'Enclosure',
-        'PDU',
+	'PDU',
+	'PassiveDCEquipment',
+	'Cable'
     ];
 
     $supported = [];
