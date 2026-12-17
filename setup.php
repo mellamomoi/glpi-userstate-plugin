@@ -1,74 +1,94 @@
 <?php
 
-declare(strict_types=1);
+if (!defined('GLPI_ROOT')) {
+    die("Sorry. You can't access this file directly");
+}
 
-define('PLUGIN_USERSTATE_VERSION', '0.1.0');
+define('PLUGIN_USERSTATE_VERSION', '1.1.0');
+define('PLUGIN_USERSTATE_MIN_GLPI', '12.0.0');
+define('PLUGIN_USERSTATE_MAX_GLPI', '12.99.99');
 
 /**
-* Inicializa las definiciones del plugin en el ciclo de vida de GLPI.
-**/
+ * Init plugin hooks and supported itemtypes.
+ */
 function plugin_init_userstate(): void
 {
-	    global $PLUGIN_HOOKS;
+    global $PLUGIN_HOOKS;
+    
+    require_once __DIR__ . '/hook.php';	
 
-	    //Declarar compatibilidad CSRF (obligatorio en versiones modernas de GLPI)
-	    $PLUGIN_HOOKS['csrf_compliant']['userstate'] = true;
+    $PLUGIN_HOOKS['csrf_compliant']['userstate'] = true;
 
-	    //Registrar hooks de ciclos de vida antes de crear o actualizar items
-	    $PLUGIN_HOOKS['pre_item_add']['userstate'] = [
-		 'Computer' => 'plugin_userstate_pre_item_add',
-		 'Monitor'  => 'plugin_userstate_pre_item_add',
-		 'Printer'  => 'plugin_userstate_pre_item_add',
-	    ];
+    $supportedTypes = plugin_userstate_get_supported_types();
+    if (empty($supportedTypes)) {
+        return;
+    }
 
-	    $PLUGIN_HOOKS['pre_item_update']['userstate'] = [
-	   	 'Computer' => 'plugin_userstate_pre_item_update',
-		 'Monitor'  => 'plugin_userstate_pre_item_update',
-		 'Printer'  => 'plugin_userstate_pre_item_update',
-	    ];
+    $addHooks    = [];
+    $updateHooks = [];
+
+    foreach ($supportedTypes as $itemtype) {
+        $addHooks[$itemtype]    = 'plugin_userstate_pre_item_add';
+        $updateHooks[$itemtype] = 'plugin_userstate_pre_item_update';
+    }
+
+    $PLUGIN_HOOKS['pre_item_add']['userstate']    = $addHooks;
+    $PLUGIN_HOOKS['pre_item_update']['userstate'] = $updateHooks;
 }
 
 /**
-* Devuelve los metadatos del plugin para GLPI.
-**/
+ * Plugin metadata for GLPI 12.
+ */
 function plugin_version_userstate(): array
 {
-	    return [
-	 	   'name'           => 'UserState',
-		   'version'        => PLUGIN_USERSTATE_VERSION,
-		   'author'         => 'Miguel Rodríguez',
-		   'license'        => 'GPLv3+',
-		   'homepage'       => '',
-		   'requirements'   => [
-			   'glpi' => [
-			   	'min' => '11.0',
-				'max' => '13.0',
-			   ],
-			   'php' => [
-				   'min' => '8.2',
-																		            ],
-		 ],
-																        ];
+    return [
+        'name'           => 'UserState',
+        'version'        => PLUGIN_USERSTATE_VERSION,
+        'author'         => 'Miguel Rodriguez',
+        'license'        => 'GPLv3+',
+        'homepage'       => 'https://github.com/mellamomoi/glpi-userstate-plugin',
+        'requirements' => [
+            'glpi' => [
+                'min' => PLUGIN_USERSTATE_MIN_GLPI,
+                'max' => PLUGIN_USERSTATE_MAX_GLPI,
+            ],
+        ],
+    ];
 }
 
-/**
-* Verifica prerrequisitos antes de instalar o activar el plugin.
-**/
 function plugin_userstate_check_prerequisites(): bool
 {
-    if (version_compare(PHP_VERSION, '8.2.0', '<')) {
-	    echo 'Se requiere PHP 8.2 o superior para el plugin UserState.';
-	    return false;
+    if (version_compare(GLPI_VERSION, PLUGIN_USERSTATE_MIN_GLPI, '<') || version_compare(GLPI_VERSION, PLUGIN_USERSTATE_MAX_GLPI, '>')) {
+        if (method_exists('Plugin', 'messageIncompatible')) {
+            echo Plugin::messageIncompatible('core', PLUGIN_USERSTATE_MIN_GLPI, PLUGIN_USERSTATE_MAX_GLPI);
+        }
+        return false;
     }
 
     return true;
 }
 
-/**
-* Verifica la configuración del plugin.
-**/
-function plugin_userstate_check_config(): bool
+function plugin_userstate_check_config($verbose = false): bool
 {
     return true;
 }
 
+function plugin_userstate_install(): bool
+{
+    return true;
+}
+
+function plugin_userstate_uninstall(): bool
+{
+    return true;
+}
+
+/**
+ * Run retroactive synchronization when the plugin is activated.
+ */
+function plugin_userstate_activate(): void
+{
+    if (function_exists('plugin_userstate_backfill_existing')) {
+        plugin_userstate_backfill_existing();
+    }
+}
