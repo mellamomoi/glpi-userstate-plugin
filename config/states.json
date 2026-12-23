@@ -1,0 +1,49 @@
+{
+  "states": {
+    "new": {
+      "id": 1,
+      "name": "Nuevo"
+    },
+    "used": {
+      "id": 2,
+      "name": "Usado"
+    },
+    "lost": {
+      "id": 6,
+      "name": "Extraviado"
+    },
+    "new_rented": {
+      "id": 8,
+      "name": "Nuevo - Rentado"
+    },
+    "damaged": {
+      "id": 9,
+      "name": "Dañado"
+    },
+    "available": {
+      "id": 10,
+      "name": "Disponibles"
+    },
+    "in_use": {
+      "id": 11,
+      "name": "En uso"
+    },
+    "new_available": {
+      "id": 12,
+      "name": "Nuevo y Disponible"
+    },
+    "used_available": {
+      "id": 13,
+      "name": "Usado y Disponible"
+    },
+    "retired": {
+      "id": 14,
+      "name": "Egreso"
+    }
+  },
+  "protected": [
+    "damaged",
+    "lost",
+    "retired"
+  ]
+}
