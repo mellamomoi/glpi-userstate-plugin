@@ -1,0 +1,28 @@
+name: Notify GLPI-Empire
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request submodule refresh
+        env:
+          GH_TOKEN: ${{ secrets.GLPI_SYNC_TOKEN }}
+        run: |
+          gh api repos/miguelrodriguez-empire/GLPI-Empire/dispatches \
+            --method POST \
+            --input - <<'JSON'
+          {
+            "event_type": "external-plugin-updated",
+            "client_payload": {
+              "plugin": "userstate"
+            }
+          }
+          JSON
