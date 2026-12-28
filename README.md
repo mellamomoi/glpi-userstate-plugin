@@ -2,11 +2,13 @@
 
 Plugin para **GLPI (11.0 – 12.x)** que sincroniza automáticamente el estado (`states_id`) de los activos del inventario en función de la asignación o liberación del usuario principal (`users_id`), tanto en tiempo real como de forma retroactiva sobre registros ya existentes.
 
+**Repositorio:** [glpi-userstate-plugin](https://github.com/mellamomoi/glpi-userstate-plugin)
+
 ## Características principales
 
 * **Sincronización automática en alta y edición:** Evalúa los cambios mediante los hooks `pre_item_add` y `pre_item_update`.
 * **Soporte dinámico de activos:** Detecta automáticamente los tipos de activos compatibles en GLPI que disponen de las columnas `users_id` y `states_id` (tales como `Computer`, `Monitor`, `Printer`, `Phone`, `NetworkEquipment`, `Peripheral`, `Rack`, `Enclosure` y `PDU`).
-* **Sincronización retroactiva (`backfill`):** Al activar o reactivar el plugin, evalúa los activos existentes en base de datos para alinear su estado según la asignación actual de usuario.
+* **Sincronización retroactiva:** Al activar o reactivar el plugin, evalúa los activos existentes en la base de datos para alinear su estado según la asignación actual de usuario.
 * **Protección de estados críticos:** Respeta activos marcados como **Dañado**, **Extraviado** o **Egreso** sin sobrescribir su estado al cambiar el usuario ni durante la sincronización retroactiva.
 * **Registro de actividad:** Escribe trazas de auditoría y depuración en `files/_log/userstate.log`.
 
